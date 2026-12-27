@@ -23,6 +23,7 @@ function memoryBlob() {
       checkKey(key, options);
       assert.equal(options.access, 'private');
       assert.equal(options.useCache, false);
+      assert.equal(options.headers['Accept-Encoding'], 'identity');
       const stored = records.get(key);
       if (!stored) return null;
       return { statusCode: 200, blob: { etag: stored.etag }, stream: new Response(stored.json).body };
