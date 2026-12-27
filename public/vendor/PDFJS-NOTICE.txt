@@ -1,0 +1,7 @@
+Mozilla PDF.js 6.5.438
+Copyright 2024 Mozilla Foundation
+Distributed under the Apache License, Version 2.0 (see PDFJS-LICENSE.txt).
+Unmodified files from pdfjs-dist 6.5.438 legacy/build/
+  pdf.min.mjs
+  pdf.worker.min.mjs
+https://github.com/mozilla/pdf.js
