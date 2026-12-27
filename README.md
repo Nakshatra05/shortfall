@@ -1,8 +1,12 @@
 # Shortfall
 
+**[Open the working app on Vercel](https://shortfall-export.vercel.app/)** · No sign-in or bank connection required
+
 Shortfall helps a small exporter investigate a short payment on a single US dollar invoice. The app separates bank fees, claimed early payment discounts and unexplained amounts, so a reviewer can decide what evidence to request.
 
 ## Try the sample
+
+[Invoice](public/examples/invoice.pdf) · [Bank credit advice](public/examples/bank.pdf) · [Buyer confirmation](public/examples/buyer.pdf)
 
 A fictional exporter invoices $10,000. The buyer claims a $200 discount and the bank deducts a $30 fee. The bank credits $9,770 on 12 March. Change the terms from “received by 10 March” to “sent by 10 March”. The buyer sent the transfer on 9 March. Removing that evidence leaves the discount unresolved.
 
