@@ -153,10 +153,56 @@
     ${e.message ? `<div class="note">${escape(e.message)}</div>` : ''}
     ${e.sent ? `<p class="small">Transfer date · ${date(e.sent)}</p>` : ''}
     ${e.evidence ? `<details><summary>Transfer evidence</summary><pre>${escape(e.evidence)}</pre></details>` : ''}
-    ${!buyer && e.type === 'reply' && (e.sent || e.evidence) && c.status !== 'resolved' && i === c.events.findLastIndex((m) => m.type === 'reply') ? btn('apply', 'Review this evidence') : ''}</article>`,
+    ${!buyer && e.type === 'reply' && (e.sent || e.evidence) && c.status === 'replied' && i === c.events.findLastIndex((m) => m.type === 'reply') ? btn('apply', 'Review this evidence') : ''}</article>`,
       )
       .reverse()
       .join('');
+  }
+  function exportHistory() {
+    const r = ShortfallEngine.evaluate(c.data);
+    const lines = [
+      'SHORTFALL   /   CASE HISTORY',
+      [c.data.invoiceNo, c.data.buyer].filter(Boolean).join('   ·   '),
+      'Status   ' + status[c.status][0],
+      'Invoiced   ' + usd(c.data.invoice),
+      'Credited   ' + usd(c.data.credit),
+      'Payment gap   ' + usd(r.gap),
+      ...(buyer
+        ? []
+        : [
+            'Supported   ' + usd(r.explained),
+            'Unresolved   ' + usd(r.unresolved),
+            'Amount to query   ' + usd(r.amountToQuery),
+          ]),
+      r.reason,
+      '',
+      ...c.events.flatMap((e) => [
+        date(e.at, true) + '   ·   ' + e.name + '   ·   ' + eventLabels[e.type],
+        e.message,
+        e.sent ? 'Transfer date   ' + date(e.sent) : '',
+        '',
+      ]),
+      'Source documents and attached evidence are omitted from this export.',
+    ];
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8' }));
+    a.download = 'Shortfall-case-history.txt';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  function breakdown(r) {
+    const series = [
+      ['Supported', r.explained, '#69d6ae'],
+      ['To query', r.amountToQuery, '#ffd291'],
+      ['Unresolved', r.unresolved, '#c4d7fe'],
+    ];
+    const parts = series.filter((x) => x[1] > 0);
+    if (!r.gap || buyer) return '';
+    return `<section class="miniBalance"><div class="row"><h2>Payment gap</h2><strong>${usd(r.gap)}</strong></div>
+    <div class="track" aria-hidden="true">${parts.map(([, v, color]) => `<div style="flex:${v};background:${color}"></div>`).join('')}</div>
+    <div class="legend">${parts.map(([name, v, color]) => `<span><i style="background:${color}"></i>${name} <b>${usd(v)}</b></span>`).join('')}</div></section>`;
   }
   function detail() {
     const d = c.data,
@@ -202,17 +248,21 @@
       ? btn('reply', 'Reply with evidence', 'primary')
       : c.status === 'replied' && latest && (latest.sent || latest.evidence)
         ? btn('apply', 'Review evidence', 'primary')
-        : btn('request', !c.buyer ? 'Invite buyer' : 'Message buyer', 'primary');
+        : btn(
+            'request',
+            c.buyer ? 'Message buyer' : c.status === 'waiting' ? 'Replace buyer link' : 'Invite buyer',
+            'primary',
+          );
     main.innerHTML = `${back}<section class="caseTop row"><div><h1>${escape(d.invoiceNo || 'Payment review')}</h1><p>${escape(d.buyer || c.owner.name)} ${pill(c.status)}</p></div>
     <div class="actions">${buyer ? '' : edit}${btn('refresh', 'Refresh')}</div></section>
-    <div class="detail"><div class="stack"><section class="replybox"><h2>${title}</h2><p class="small">${desc}</p>
+    <div class="detail"><div class="stack">${breakdown(r)}<section class="replybox"><h2>${title}</h2><p class="small">${desc}</p>
       <div class="layoutInline">${!closed ? first : ''}${buyer ? '' : closed ? btn('reopen', 'Reopen case') : btn('resolve', 'Resolve case')}</div></section>
-    <section class="panel"><div class="panelHead"><h2>Case activity</h2>${!closed && !buyer && c.buyer ? btn('request', 'Message buyer', 'link') : ''}</div><div class="events">${activity()}</div></section></div>
+    <section class="panel"><div class="panelHead"><h2>Case activity</h2>${btn('history', 'Export history', 'link')}</div><div class="events">${activity()}</div></section></div>
     <aside class="stack"><section class="panel inset"><h2>Payment details</h2>
      ${kv('Invoice', usd(d.invoice))}${kv('Amount credited', usd(d.credit))}${kv('Payment gap', usd(r.gap))}${kv('Bank fee', usd(d.fee))}${kv('Claimed discount', usd(r.discount))}${kv('Condition', { sent: 'Sent by', received: 'Received by', unclear: 'Unclear' }[d.basis] + ' · ' + date(d.deadline))}${kv('Transfer date', date(d.sent))}${kv('Credit date', date(d.received))}
      ${buyer ? '' : kv('Unresolved', usd(r.unresolved)) + kv('Amount to query', usd(r.amountToQuery))}<p class="small">${escape(r.reason)}</p>
     </section><section class="panel inset"><h2>Participants</h2>${who}
-    ${!buyer && !closed ? `<div class="layoutInline">${owner && !c.accountant ? btn('accountant', 'Invite accountant') : ''}${!c.buyer && c.status === 'waiting' ? btn('request', 'Replace buyer link') : ''}</div>` : ''}</section></aside></div>
+    ${!buyer && !closed ? `<div class="layoutInline">${owner && !c.accountant ? btn('accountant', 'Invite accountant') : ''}${c.buyer && c.status === 'replied' && (latest?.sent || latest?.evidence) ? btn('request', 'Message buyer') : ''}</div>` : ''}</section></aside></div>
     <div class="workFooter">${back}${owner ? btn('delete', 'Delete case', 'link danger') : ''}</div>`;
   }
   function showInvite(code) {
@@ -352,7 +402,7 @@
         const text =
           notes && !previous.includes(notes) ? [previous, notes].filter(Boolean).join('\n\n') : previous;
         if (text.length > 50000) throw Error('Shorten the evidence before saving.');
-        await change('update', { data: next, docs: { ...c.docs, buyer: text } });
+        await change('update', { data: next, docs: { ...c.docs, buyer: text }, reviewEvidence: true });
       },
     );
     const input = $('act').elements.sent;
@@ -394,6 +444,9 @@
         break;
       case 'account':
         account();
+        break;
+      case 'history':
+        exportHistory();
         break;
       case 'logout':
       case 'switch':
@@ -474,6 +527,7 @@
       return;
     }
     buyer = user.role === 'buyer';
+    if (buyer) document.querySelector('.demo').hidden = true;
     $('me').innerHTML = avatar(user.name) + '<b>' + escape(user.name) + '</b>';
     $('me').hidden = false;
     const id = query.get('id');

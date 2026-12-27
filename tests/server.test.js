@@ -164,8 +164,17 @@ test('owner, accountant and buyer cooperate with private records, approved evide
   assert.equal(c.events.at(-1).evidence, reply.evidence);
   assert.equal(c.events.at(-1).sent, reply.sent);
   await owner('update', { ...ref(next.case), ...example }, 409);
-  c = (await accountant('update', { ...ref(c), ...example, data: { ...data, sent: reply.sent } })).case;
+  c = (
+    await accountant('update', {
+      ...ref(c),
+      ...example,
+      reviewEvidence: true,
+      data: { ...data, sent: reply.sent },
+    })
+  ).case;
   assert.equal(c.data.sent, reply.sent);
+  assert.equal(c.status, 'open');
+  assert.match(c.events.at(-1).message, /recalculated/);
   c = (await accountant('request', { ...ref(c), message: 'Confirm reference' })).case;
   c = (await buyer('reply', { ...ref(c), message: 'Confirmed' })).case;
   c = (await accountant('resolve', { ...ref(c), message: 'internal resolution' })).case;

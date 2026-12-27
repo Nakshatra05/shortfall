@@ -161,6 +161,7 @@
     el('logout').disabled = true;
     try {
       await service({ action: 'logout' });
+      sessionStorage.clear();
       form.reset();
       togglePassword(false);
       display(null);

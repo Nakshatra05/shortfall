@@ -423,6 +423,57 @@ main.wrap {
     display: block;
   }
 }
+.miniBalance {
+  background: linear-gradient(120deg, #042f29, #0c5441);
+  color: white;
+  border-radius: 16px;
+  padding: 21px var(--pad);
+}
+.miniBalance h2 {
+  font-weight: 550;
+  font-size: 17px;
+  color: #cceddd;
+}
+.miniBalance strong {
+  font-size: 27px;
+  letter-spacing: -0.9px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.track {
+  display: flex;
+  gap: 3px;
+  margin: 18px 0 13px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 9px;
+}
+.track div {
+  min-width: 4px;
+  border-radius: 2px;
+}
+.legend,
+.legend span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 14px;
+}
+.legend span {
+  gap: 6px;
+  color: #e1efe9;
+}
+.legend b {
+  margin-left: 2px;
+  color: #fff;
+  font-weight: 600;
+}
+.legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
 @media (max-width: 580px) {
   main.wrap {
     padding-top: 22px;
@@ -462,7 +513,7 @@ main.wrap {
   }
   .toolbar .actions {
     display: grid;
-    grid-template-columns: 1fr 112px;
+    grid-template-columns: 1fr;
     width: 100%;
   }
   .toolbar select,

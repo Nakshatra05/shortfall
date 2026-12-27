@@ -133,7 +133,7 @@
         ? 'Update this case to keep your changes.'
         : 'View participants, requests and replies in your workspace.';
     $('activity').href = saved ? caseURL(saved.id) : '/workspace.html';
-    $('saveCase').hidden = resolved();
+    $('saveCase').hidden = resolved() || user?.role === 'buyer';
     $('saveCase').innerHTML = icon('save') + (saved ? 'Update case' : 'Save case');
     $('saveCase').title = user
       ? 'Save review fields and document text in your workspace'
@@ -731,7 +731,7 @@
     } catch {
       offline = true;
     }
-    if (user?.role === 'buyer') {
+    if (user?.role === 'buyer' && (id || resume)) {
       location.replace(id ? caseURL(id) : '/workspace.html');
       return;
     }
@@ -760,6 +760,9 @@
     } else sample();
     $('loadState').hidden = true;
     main.hidden = $('reviewNav').hidden = false;
+    if (user?.role === 'buyer') {
+      $('privacy').textContent = 'This is a local preview. Open your workspace to respond to shared cases.';
+    }
     if (notice) toast(notice);
     if (!id && !resume && params.get('new') === '1') editor(true);
   }
