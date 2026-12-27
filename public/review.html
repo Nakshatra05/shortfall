@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Shortfall · Export payment review</title>
+    <meta
+      name="description"
+      content="Investigate an underpaid export invoice, check a discount against the payment terms and prepare a buyer follow-up. Try a fictional case or save a review to your workspace."
+    />
+    <link rel="icon" href="mark.svg" />
+    <link rel="preload" href="dm-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="app.css" />
+    <script defer src="engine.js"></script>
+    <script defer src="extract.js"></script>
+    <script defer src="model.js"></script>
+    <script defer src="read-file.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body class="review">
+    <header>
+      <div class="wrap row">
+        <a href="/" class="brand"><img src="mark.svg" width="34" height="34" alt="" />Shortfall</a>
+        <div id="reviewNav" class="actions" hidden>
+          <a
+            href="/workspace.html"
+            class="button quiet"
+            id="workspace"
+            aria-label="Workspace"
+            title="Workspace"
+            hidden
+            ><i data-icon="workspace"></i>Workspace</a
+          >
+          <button class="quiet" data-action="help" aria-label="How it works" title="How it works">
+            <i data-icon="help"></i>How it works
+          </button>
+          <button class="primary" data-action="new"><i data-icon="plus"></i>New review</button>
+        </div>
+      </div>
+    </header>
+    <div class="wrap" id="loadState" role="status"><p>Opening payment review…</p></div>
+    <noscript>This review tool needs JavaScript enabled in your browser.</noscript>
+    <main class="wrap" hidden>
+      <section class="top row">
+        <div>
+          <div class="line">
+            <h1>Payment review</h1>
+            <span id="mode" class="tag">Sample case</span>
+          </div>
+          <div class="meta" id="identity"></div>
+        </div>
+        <div class="reviewTools">
+          <div class="actions">
+            <button data-action="edit"><i data-icon="edit"></i>Edit details</button
+            ><button data-action="export"><i data-icon="download"></i>Export report</button
+            ><button class="primary" data-action="persist" id="saveCase">Save case</button>
+          </div>
+          <p id="guestHint" hidden>Choose Save case to sign in or create an account.</p>
+        </div>
+      </section>
+      <div class="row" id="caseBar" hidden>
+        <span id="caseHint"></span
+        ><a id="activity" class="button" href="/workspace.html">Case activity<i data-icon="chevron"></i></a>
+      </div>
+      <div role="alert" id="saveError" hidden></div>
+      <section class="summary" aria-label="Payment summary in US dollars">
+        <div><span>Invoice total</span><strong id="total"></strong></div>
+        <div><span>Amount received</span><strong id="net"></strong></div>
+        <div><span>Payment gap</span><strong id="gap"></strong></div>
+        <svg class="lines" aria-hidden="true" viewBox="0 0 480 150" preserveAspectRatio="none"></svg>
+      </section>
+      <div class="grid">
+        <div class="col">
+          <section class="panel" aria-labelledby="deductionHead">
+            <div class="panelHead">
+              <h2 id="deductionHead">Deduction breakdown</h2>
+              <span class="currency">USD</span>
+            </div>
+            <div id="items"></div>
+            <div class="subtotal row">
+              <span
+                >Amount to query
+                <button class="plain" data-action="help" aria-label="How the amount is calculated">
+                  <i data-icon="info"></i></button></span
+              ><strong id="query"></strong>
+            </div>
+          </section>
+          <section class="panel documents" aria-label="Source documents">
+            <div class="panelHead">
+              <h2>Source documents</h2>
+              <button class="link" data-action="edit"><i data-icon="upload"></i>Manage</button>
+            </div>
+            <div id="sources"></div>
+          </section>
+        </div>
+        <aside class="col">
+          <section class="panel terms">
+            <div class="panelHead">
+              <h2>Discount terms</h2>
+              <button
+                class="plain"
+                id="reset"
+                data-action="reset"
+                aria-label="Restore original terms"
+                title="Restore original terms"
+              >
+                <i data-icon="reset"></i>
+              </button>
+            </div>
+            <div class="pad">
+              <p id="termLabel"></p>
+              <div class="toggle" role="group" aria-label="Discount condition">
+                <button id="received" data-action="received">Received by</button>
+                <button id="sent" data-action="sent">Sent by</button>
+              </div>
+              <div id="timeline"></div>
+              <label class="check" id="proofLabel"
+                ><input type="checkbox" id="proof" />Include transfer confirmation</label
+              >
+              <div id="hypothesis"></div>
+            </div>
+          </section>
+          <section class="panel next" aria-live="polite">
+            <div class="kicker"><i data-icon="spark"></i>Recommended next step</div>
+            <h2 id="nextTitle"></h2>
+            <p id="nextText"></p>
+            <div id="nextButtons"></div>
+          </section>
+        </aside>
+      </div>
+      <footer class="row">
+        <span
+          ><i data-icon="lock"></i
+          ><span id="privacy"
+            >Files stay in this browser. Saving a case stores the fields and extracted text in your
+            workspace.</span
+          ></span
+        ><button class="link" data-action="sample">Reload sample case</button>
+      </footer>
+    </main>
+    <dialog id="modal" aria-labelledby="modalTitle">
+      <div class="modalHead row">
+        <h2 id="modalTitle"></h2>
+        <button aria-label="Close dialog" class="plain" data-action="close"><i data-icon="close"></i></button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

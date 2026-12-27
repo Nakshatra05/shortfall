@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <title>Sign in · Shortfall</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="preload" href="/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/access.css" />
+    <script defer src="/access.js"></script>
+  </head>
+  <body>
+    <main>
+      <div class="entry">
+        <header>
+          <a href="/" class="brand" aria-label="Shortfall home"
+            ><img src="/mark.svg" alt="" width="34" height="34" />Shortfall</a
+          >
+          <a href="/review.html" class="demo">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M4 5a2 2 0 0 1 2-2h8l6 6v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z M14 3v6h6M8 13h8M8 17h5" />
+            </svg>
+            Try sample case
+          </a>
+        </header>
+        <div class="center">
+          <section aria-labelledby="heading" class="content">
+            <h1 id="heading">Shortfall</h1>
+            <p id="intro"></p>
+            <p id="context" class="note" hidden></p>
+            <p id="error" role="alert" hidden></p>
+            <form id="access" method="post" action="/api/service" hidden>
+              <fieldset id="roleSelect" hidden disabled>
+                <legend>Choose your role</legend>
+                <div class="roles">
+                  <label
+                    ><input type="radio" name="role" value="exporter" checked />
+                    <span
+                      ><svg aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10 9-5M3 7l9 5v10M7.5 4.5l9 5V13" /></svg
+                      >Exporter</span
+                    >
+                  </label>
+                  <label
+                    ><input type="radio" name="role" value="accountant" />
+                    <span
+                      ><svg aria-hidden="true" viewBox="0 0 24 24">
+                        <rect x="4" y="2" width="16" height="20" rx="3" />
+                        <path
+                          d="M8 7h8M8 12h.1m3.9 0h.1m3.9 0h.1M8 16.8h.1m3.9 0h.1m3.9 0h.1"
+                          stroke-width="2.3"
+                        /></svg
+                      >Accountant</span
+                    >
+                  </label>
+                  <label
+                    ><input type="radio" name="role" value="buyer" />
+                    <span
+                      ><svg aria-hidden="true" viewBox="0 0 24 24">
+                        <path
+                          d="M5 7h14l2 13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM8.5 10V6a3.5 3.5 0 0 1 7 0v4"
+                        /></svg
+                      >Buyer</span
+                    >
+                  </label>
+                </div>
+                <p id="roleHelp" class="hint" aria-live="polite"></p>
+              </fieldset>
+              <div id="nameField" hidden>
+                <label for="fullName">Display name</label>
+                <input
+                  id="fullName"
+                  name="name"
+                  type="text"
+                  autocomplete="name"
+                  required
+                  maxlength="80"
+                  disabled
+                />
+              </div>
+              <div>
+                <label for="username">Username</label>
+                <input
+                  id="username"
+                  name="username"
+                  type="text"
+                  autocomplete="username"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  required
+                  minlength="3"
+                  maxlength="32"
+                  aria-describedby="userHelp"
+                />
+                <p id="userHelp" class="hint" hidden>3–32 letters, numbers, hyphens or underscores.</p>
+              </div>
+              <div>
+                <label for="password">Password</label>
+                <div class="pass">
+                  <input
+                    id="password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                    minlength="10"
+                    maxlength="128"
+                    aria-describedby="passHelp"
+                  />
+                  <button type="button" id="reveal" aria-label="Show password" title="Show password">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <path d="M2 12S5.6 5 12 5s10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                      <circle cx="12" cy="12" r="3" />
+                      <path id="slash" d="M3 3l18 18" hidden />
+                    </svg>
+                  </button>
+                </div>
+                <p class="hint" id="passHelp" hidden>
+                  Use 10–128 characters. Save your password somewhere safe. Password resets aren’t available
+                  yet.
+                </p>
+              </div>
+              <button type="submit" class="primary" id="submit">Sign in</button>
+              <p class="switch">
+                <span id="switchText">New to Shortfall?</span>
+                <a id="switchLink" href="/access.html?mode=signup">Create an account</a>
+              </p>
+            </form>
+            <div id="signedIn" hidden>
+              <a id="continue" class="primary" href="/workspace.html">Open workspace</a>
+              <button id="logout" type="button">Sign out to use a different account</button>
+            </div>
+            <p id="loading" role="status" hidden>Checking your session…</p>
+            <noscript>Please enable JavaScript in your browser to sign in.</noscript>
+          </section>
+        </div>
+      </div>
+      <aside aria-label="An example payment review">
+        <svg class="wire" aria-hidden="true" viewBox="0 0 700 880" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="mint" x1="0" y1="1" x2="1" y2="0">
+              <stop stop-color="#73d5bd" />
+              <stop offset=".52" stop-color="#84ffc1" />
+              <stop offset="1" stop-color="#9fffd3" />
+            </linearGradient>
+          </defs>
+          <g id="threads" stroke="url(#mint)" fill="none"></g>
+        </svg>
+        <div class="story">
+          <h2>Where did the last <em>$230 go?</em></h2>
+          <p>
+            A buyer sends $9,800 against a $10,000 invoice. The exporter receives $9,770. Which deductions
+            should they question?
+          </p>
+          <div class="case">
+            <div class="caseHead"><span>INV-1042</span><span>Sample case</span></div>
+            <div class="breakdown" aria-hidden="true"></div>
+            <div class="line">
+              <i></i>
+              <div>Bank fee<small>Covered by the exporter</small></div>
+              <strong>$30</strong>
+            </div>
+            <div class="line">
+              <i></i>
+              <div>Early payment discount<small>Funds arrived two days late</small></div>
+              <strong>$200</strong>
+            </div>
+            <div class="caseFoot">Amount to query <strong>$200</strong></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </body>
+</html>

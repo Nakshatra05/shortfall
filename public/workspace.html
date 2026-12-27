@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Workspace · Shortfall</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/app.css" />
+    <link rel="stylesheet" href="/workspace.css" />
+    <script defer src="/engine.js"></script>
+    <script defer src="/read-file.js"></script>
+    <script defer src="/extract.js"></script>
+    <script defer src="/workspace.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <a class="brand" href="/"><img src="/mark.svg" width="34" alt="" />Shortfall</a>
+        <div class="actions">
+          <a href="/review.html" class="demo">Sample review</a
+          ><button data-action="account" id="me" class="quiet" hidden></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap" id="workspace">
+      <section id="content" aria-live="polite"><p class="loading">Opening your workspace…</p></section>
+    </main>
+    <dialog id="modal" aria-labelledby="modalTitle">
+      <div class="modalHead row">
+        <h2 id="modalTitle"></h2>
+        <button aria-label="Close" class="plain" data-action="close">✕</button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

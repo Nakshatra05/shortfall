@@ -1,9 +1,9 @@
-;(function (root) {
+(function (root) {
   'use strict';
 
   // Read decimal fields as integers so half-cent boundaries do not depend on floating point.
   function units(input, name, places) {
-    const value = (typeof input === 'number' || typeof input === 'string') ? String(input).trim() : '';
+    const value = typeof input === 'number' || typeof input === 'string' ? String(input).trim() : '';
     if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)) {
       throw new Error('Enter a non-negative number for ' + name + '.');
     }
@@ -27,7 +27,10 @@
 
   function dateLabel(iso) {
     return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', {
-      day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
     });
   }
 
@@ -40,7 +43,8 @@
     if (credit > invoice) throw new Error('Amount received exceeds the invoice. Check the payment amount.');
     if (rate > 100000000n) throw new Error('The discount cannot exceed 100%.');
     if (!['seller', 'buyer'].includes(data.feeBearer)) throw new Error('Choose who covers bank fees.');
-    if (!['sent', 'received', 'unclear'].includes(data.basis)) throw new Error('Choose a discount condition.');
+    if (!['sent', 'received', 'unclear'].includes(data.basis))
+      throw new Error('Choose a discount condition.');
 
     const gap = invoice - credit;
     // The claimed percentage is based on the full invoice. Round half up once to cents.
@@ -68,14 +72,16 @@
     } else if (!deadline) {
       reason = 'Confirm the discount deadline in the agreed terms.';
     } else if (!date) {
-      reason = data.basis === 'sent'
-        ? 'Ask the buyer for a transfer confirmation showing when payment was sent.'
-        : 'Request a bank credit advice showing when the funds arrived.';
+      reason =
+        data.basis === 'sent'
+          ? 'Ask the buyer for a transfer confirmation showing when payment was sent.'
+          : 'Request a bank credit advice showing when the funds arrived.';
     } else {
       discountStatus = date <= deadline ? 'eligible' : 'ineligible';
       const action = data.basis === 'sent' ? 'The buyer sent payment' : 'The bank credited the funds';
       const timing = date === deadline ? 'on' : date < deadline ? 'before' : 'after';
-      reason = action + ' on ' + dateLabel(date) + ', ' + timing + ' the ' + dateLabel(deadline) + ' deadline.';
+      reason =
+        action + ' on ' + dateLabel(date) + ', ' + timing + ' the ' + dateLabel(deadline) + ' deadline.';
     }
 
     const allowedFee = data.feeBearer === 'seller' ? fee : 0n;
@@ -83,13 +89,19 @@
     const amountToQuery = fee - allowedFee + (discountStatus === 'ineligible' ? discount : 0n);
     // A gap without evidence cannot establish that the buyer owes any money.
     const unresolved = residual + (discountStatus === 'unknown' ? discount : 0n);
-    const usd = cents => Number(cents) / 100;
+    const usd = (cents) => Number(cents) / 100;
     return {
-      gap: usd(gap), allowedFee: usd(allowedFee), discount: usd(discount), discountStatus,
-      amountToQuery: usd(amountToQuery), unresolved: usd(unresolved), explained: usd(explained), reason
+      gap: usd(gap),
+      allowedFee: usd(allowedFee),
+      discount: usd(discount),
+      discountStatus,
+      amountToQuery: usd(amountToQuery),
+      unresolved: usd(unresolved),
+      explained: usd(explained),
+      reason,
     };
   }
 
-  root.ShortfallEngine = Object.freeze({evaluate});
+  root.ShortfallEngine = Object.freeze({ evaluate });
   if (typeof module !== 'undefined' && module.exports) module.exports = root.ShortfallEngine;
 })(globalThis);

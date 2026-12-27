@@ -1,0 +1,13 @@
+{
+  "name": "shortfall",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "dev": "node lib/dev.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@vercel/blob": "3.0.1"
+  }
+}

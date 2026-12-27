@@ -1,25 +1,322 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shortfall · Export payment review</title><link rel="icon" href="mark.svg"><style>
-@font-face{font-family:DM;src:url(dm-sans.woff2)}*{box-sizing:border-box}body{font:16px DM,system-ui;color:#122d2a;background:#f4f7f6;margin:0}main{margin:auto;width:min(92%,980px);padding:26px 0 60px}header{display:flex;align-items:center;gap:9px;font-size:25px;font-weight:800;letter-spacing:-1px}h1{font-size:clamp(28px,4vw,40px);letter-spacing:-1.5px;margin:35px 0 4px}p{line-height:1.6;margin:5px 0 18px;color:#4c625f}section{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}article{padding:24px;background:white;border:1px solid #dbe4e1;border-radius:18px}h2{margin:0 0 18px;font-size:20px}label{font-size:14px;font-weight:600}input,select,button,textarea{font:inherit;padding:10px 12px;border:1px solid #cfdcd7;background:white;border-radius:8px;color:inherit;width:100%;margin:6px 0 14px}button{background:#006c55;border:0;color:white;cursor:pointer;font-weight:650}button:hover{background:#045342}.row{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}label,input,select{min-width:0}aside{background:#073d34;color:#fff;padding:22px 24px;border-radius:16px;margin-bottom:18px}strong{display:block;font-size:38px;color:#bffad9;letter-spacing:-1.5px}textarea{font-size:15px;line-height:1.5}small{color:#506561}summary{cursor:pointer;font-weight:600;margin:12px 0}a{color:#006c55}@media(max-width:750px){section{grid-template-columns:1fr}article{padding:16px}input,select{padding:9px 5px}} </style></head>
-<body><main><header><img width="35" src="mark.svg" alt="">Shortfall</header>
-<h1>Export payment review</h1><p>Check a short payment against invoice terms. Try the sample or enter your own USD figures.</p>
-<section><article><h2>Payment details</h2><form id="data"><div class="row">
-<label>Invoice total<input name="invoice" type="number" step=".01" value="10000"></label><label>Amount received<input name="credit" type="number" step=".01" value="9770"></label>
-<label>Bank fee<input name="fee" type="number" step=".01" value="30"></label><label>Fee paid by<select name="feeBearer"><option value="seller">Seller</option><option value="buyer">Buyer</option></select></label>
-<label>Discount claimed (%)<input name="discountPct" type="number" step=".01" value="2"></label><label>Discount deadline<input type="date" name="deadline" value="2026-03-10"></label>
-<label>Transfer date<input type="date" name="sent" value="2026-03-09"></label><label>Credit date<input type="date" name="received" value="2026-03-12"></label></div>
-<label>Discount applies if payment is<select name="basis"><option value="received">Received by the deadline</option><option value="sent">Sent by the deadline</option><option value="unclear">Terms unclear</option></select></label></form>
-<small>Try switching “Received by” to “Sent by”. Clear the transfer date to test missing evidence.</small>
-<details><summary>Import a PDF or TXT file</summary><select id="kind" aria-label="Document type"><option value="invoice">Invoice</option><option value="bank">Bank advice</option><option value="buyer">Buyer confirmation</option></select><input aria-label="Choose file" type="file" accept=".pdf,.txt" id="file"><small id="message">Only detected fields change. Check all remaining sample values. Files stay on your device.</small></details>
-</article><div><aside aria-live="polite">Amount to query<strong id="amount"></strong><span id="summary"></span></aside>
-<article><h2>Review findings</h2><p id="reason"></p><label>Suggested next step<textarea rows="7" id="draft"></textarea></label><button id="save">Download review</button><small>Review the terms before acting. No email or payment is sent.</small>
-<details><summary>Fictional sample documents</summary><a href="examples/invoice.pdf" target="_blank">Invoice</a> · <a href="examples/bank.pdf" target="_blank">Bank advice</a> · <a href="examples/buyer.pdf" target="_blank">Buyer note</a></details></article></div></section></main>
-<script src="engine.js"></script><script src="extract.js"></script><script src="model.js"></script><script src="read-file.js"></script>
-<script>
-const el=id=>document.getElementById(id),form=el('data'),usd=x=>x.toLocaleString('en-US',{style:'currency',currency:'USD'});
-function review(){try{const fields=Object.fromEntries(new FormData(form)),r=ShortfallEngine.evaluate(fields);el('amount').textContent=usd(r.amountToQuery);el('summary').textContent=usd(r.gap)+' gap · '+usd(r.unresolved)+' unresolved';el('reason').textContent=usd(r.explained)+' supported by the terms. '+(fields.feeBearer==='seller'?'The seller covers the fee. ':'The buyer covers the fee. ')+r.reason;
-el('draft').value=r.unresolved?'Please share the supporting documents for the unresolved '+usd(r.unresolved)+' deduction so we can reconcile this payment.':r.amountToQuery?'Thank you for your payment. We received '+usd(Number(fields.credit))+' against an invoice for '+usd(Number(fields.invoice))+'. Our review indicates a difference of '+usd(r.amountToQuery)+' after permitted deductions. Could you confirm how this was calculated?':'The deductions match the payment terms. No follow-up is suggested.';el('save').disabled=false}
-catch(e){el('amount').textContent='Check inputs';el('summary').textContent='';el('draft').value='';el('reason').textContent=e.message;el('save').disabled=true}}
-form.oninput=review;form.onsubmit=e=>e.preventDefault();review();
-el('file').onchange=async e=>{try{let kind=el('kind').value,t=await ShortfallFiles.read(e.target.files[0]),d=ShortfallExtract.parse(t,kind);for(const [k,v] of Object.entries(d)) if(form.elements[k])form.elements[k].value=v;el('message').textContent='Detected '+Object.keys(d).length+' fields. Verify all values, including unchanged sample values. '+(kind==='invoice'?'Model suggestion: '+ShortfallModel.predict(t).basis:'');review()}catch(err){el('message').textContent=err.message}};
-el('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([['Shortfall review',el('amount').textContent+' to query',el('summary').textContent,el('reason').textContent,el('draft').value].join('\n\n')],{type:'text/plain'}));a.download='Shortfall-review.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-</script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#02251f" />
+    <title>Shortfall · Reconcile export payments</title>
+    <meta
+      name="description"
+      content="Check an international payment against its invoice, separate bank fees from disputed discounts and follow up with the buyer. Explore the interactive Shortfall sample."
+    />
+    <link rel="icon" href="/mark.svg" />
+    <link rel="preload" as="font" href="/dm-sans.woff2" type="font/woff2" crossorigin />
+    <link rel="preload" as="font" href="/newsreader-italic.woff2" type="font/woff2" crossorigin />
+    <link rel="preload" href="/glass.webp" as="image" />
+    <link rel="stylesheet" href="/home.css" />
+    <script defer src="/engine.js"></script>
+    <script defer src="/home.js"></script>
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to content</a>
+    <svg hidden xmlns="http://www.w3.org/2000/svg">
+      <symbol id="tick" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10" /></symbol>
+      <symbol id="file" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4" /></symbol>
+      <symbol id="search" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="7" />
+        <path d="m16 16 5 5M7 10l2 2 4-4" />
+      </symbol>
+      <symbol id="case" viewBox="0 0 24 24"><path d="M2 5h20v14H2zM2 6l10 8 10-8" /></symbol>
+      <symbol id="lock" viewBox="0 0 24 24">
+        <path d="M5 11h14v10H5zM8 11V7a4 4 0 1 1 8 0v4M12 15v2" />
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M8 5.7a1 1 0 011.52-.85l10 6.3a1 1 0 010 1.7l-10 6.3A1 1 0 018 18.3Z"
+        />
+        <circle cx="12" cy="12" r="10" />
+      </symbol>
+    </svg>
+    <div class="cover">
+      <header class="shell">
+        <a href="/" class="brand"><img src="/mark.svg" width="36" height="36" alt="" />Shortfall</a>
+        <nav id="nav" aria-label="Main">
+          <a href="#demo">Product</a><a href="#workflow">How it works</a><a href="#teams">Who it’s for</a
+          ><a href="#faq">FAQ</a><a class="narrow login" href="/access.html">Sign in</a>
+        </nav>
+        <div class="navActions">
+          <a class="wide login" href="/access.html">Sign in</a
+          ><a class="button mint navStart" href="/access.html?mode=signup">Get started</a
+          ><button type="button" id="menu" aria-label="Toggle menu" aria-controls="nav" aria-expanded="false">
+            <span></span><span></span>
+          </button>
+        </div>
+      </header>
+      <main id="main">
+        <section class="hero shell">
+          <div class="intro">
+            <div class="eyebrow">Export payment reconciliation</div>
+            <h1>Every dollar,<br /><em>accounted for.</em></h1>
+            <p>
+              Shortfall checks overseas payments against your invoices, explains each deduction and shows you
+              exactly what to ask the buyer.
+            </p>
+            <div class="buttons">
+              <a class="button mint start" href="/access.html?mode=signup">Create a workspace</a
+              ><a class="button ghost" href="/review.html"
+                ><svg><use href="#play" /></svg>Try the demo</a
+              >
+            </div>
+          </div>
+          <div class="scene" aria-hidden="true">
+            <div class="sculpture">
+              <img alt="" fetchpriority="high" width="1254" height="1254" src="/glass.webp" />
+            </div>
+            <div class="glassLabel">
+              <div class="coinRing">
+                <svg viewBox="0 0 44 44">
+                  <circle cx="22" cy="22" r="18" />
+                  <circle cx="22" cy="22" r="18" pathLength="100" stroke-dasharray="82 18" />
+                </svg>
+              </div>
+              <div><span>Payment gap</span><strong>$230.00</strong></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <section class="paper" id="demo">
+      <div class="shell caseGrid reveal">
+        <div class="copy">
+          <div class="eyebrow">Interactive example</div>
+          <h2>Where did the<br /><em>$230 go?</em></h2>
+          <p>
+            A textile exporter in Surat billed $10,000. Only $9,770 arrived. The buyer claimed a 2% early
+            payment discount, and the bank charged $30.
+          </p>
+          <p>
+            The payment left on 9 March and arrived on 12 March. Change the wording of the discount clause to
+            see what the buyer should explain.
+          </p>
+          <a class="textLink" href="/review.html">Open the full sample case</a>
+        </div>
+        <div class="receipt">
+          <div class="receiptHead">
+            <b
+              ><svg><use href="#file" /></svg>INV-1042</b
+            ><span>Sample invoice · USD</span>
+          </div>
+          <div class="ledger">
+            <div><span>Invoiced</span><b>$10,000</b></div>
+            <div><span>Received</span><b>$9,770</b></div>
+            <div><span>Difference</span><b>$230</b></div>
+          </div>
+          <fieldset>
+            <legend>2% discount if payment is</legend>
+            <div class="switch">
+              <label
+                ><input type="radio" name="clause" value="received" checked /><span
+                  >Received by 10 Mar</span
+                ></label
+              ><label><input type="radio" name="clause" value="sent" /><span>Sent by 10 Mar</span></label>
+            </div>
+          </fieldset>
+          <div class="deduct">
+            <span>Bank fee <small>Seller covers</small></span
+            ><b>$30</b>
+          </div>
+          <div class="deduct">
+            <span>Early payment discount <small id="badge">Check with buyer</small></span
+            ><b>$200</b>
+          </div>
+          <div class="balance" aria-live="polite">
+            <div><b>Amount to query</b><strong id="outcome">$200</strong></div>
+            <p id="explanation">
+              The funds arrived two days after the deadline. Ask about the discount only.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="workflow" class="shell steps reveal">
+      <div class="eyebrow">How it works</div>
+      <h2>From bank credit to <em>closed case.</em></h2>
+      <div class="process">
+        <article>
+          <div class="illustration stackArt" aria-hidden="true">
+            <div class="sheet under"></div>
+            <div class="sheet front">
+              <svg><use href="#file" /></svg><b>Invoice</b><span></span><span></span><strong>$10,000</strong>
+            </div>
+            <div class="chip">
+              <svg><use href="#tick" /></svg>Fields read
+            </div>
+          </div>
+          <h3>Bring in the records</h3>
+          <p>
+            Upload a text-based PDF or TXT file, paste the payment terms or enter the figures yourself. Check
+            every field before you continue.
+          </p>
+        </article>
+        <article>
+          <div class="illustration compareArt" aria-hidden="true">
+            <div class="fragment">2% discount if funds are<br /><mark>received by 10 March</mark></div>
+            <div class="lens">
+              <svg><use href="#search" /></svg>
+            </div>
+          </div>
+          <h3>Check the agreement</h3>
+          <p>
+            A local language classifier suggests which date matters. Shortfall checks the arithmetic and flags
+            unsupported deductions or missing evidence.
+          </p>
+        </article>
+        <article>
+          <div class="illustration replyArt" aria-hidden="true">
+            <div class="bubble">Can you confirm the transfer date?</div>
+            <div class="bubble second">
+              Sent 9 March. <svg><use href="#tick" /></svg>
+            </div>
+          </div>
+          <h3>Resolve the difference</h3>
+          <p>
+            Review a draft, invite your buyer and check their reply. Update the evidence, export a report and
+            record your decision.
+          </p>
+        </article>
+      </div>
+    </section>
+    <section class="team" id="teams">
+      <div class="shell split reveal">
+        <div class="photo">
+          <img
+            src="/exporter.webp"
+            alt="Textile exporter checking a payment record at her worktable"
+            width="1122"
+            height="1402"
+            loading="lazy"
+          />
+        </div>
+        <div>
+          <div class="eyebrow">Who it’s for</div>
+          <h2>One invoice.<br /><em>Three perspectives.</em></h2>
+          <div class="roles">
+            <details name="role" open>
+              <summary>Exporters</summary>
+              <p>
+                See what came in, how much remains in question and which buyers have replied. Invite an
+                accountant to help, and close the case when you’re satisfied.
+              </p>
+              <a class="textLink" href="/access.html?mode=signup&role=exporter">Start as an exporter</a>
+            </details>
+            <details name="role">
+              <summary>Accountants</summary>
+              <p>
+                Create reviews for clients or join an exporter’s case. Check the original records, review
+                evidence from the buyer and document the conclusion.
+              </p>
+              <a class="textLink" href="/access.html?mode=signup&role=accountant">Start as an accountant</a>
+            </details>
+            <details name="role">
+              <summary>Buyers</summary>
+              <p>
+                Open the private invitation from your supplier. Read the question, share the transfer date and
+                add supporting text. You’ll only see cases shared with you.
+              </p>
+              <a class="textLink" href="/access.html?mode=signup&role=buyer">Start as a buyer</a>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="faq" class="shell faq reveal">
+      <div>
+        <div class="eyebrow">FAQ</div>
+        <h2>Good to <em>know.</em></h2>
+      </div>
+      <div>
+        <details>
+          <summary>Can I try it without an account?</summary>
+          <p>
+            Yes. <a href="/review.html">Open the sample</a> and switch the payment terms or remove the
+            transfer confirmation. You can also review your own records as a guest. Create an account to save
+            a case or work with others.
+          </p>
+        </details>
+        <details>
+          <summary>What kinds of payments can I check?</summary>
+          <p>
+            The current version handles one US dollar payment against one invoice, with bank charges and one
+            claimed early payment discount. It leaves any other difference unresolved for you to investigate.
+            It does not convert currencies or split a transfer across invoices.
+          </p>
+        </details>
+        <details>
+          <summary>Which files can I use?</summary>
+          <p>
+            Use labelled English text in a PDF with selectable text or a UTF-8 TXT file. Files must be under 5
+            MB and PDFs can have up to 10 pages. Scans and password-protected PDFs aren’t supported. Check the
+            extracted details or enter them manually.
+          </p>
+        </details>
+        <details>
+          <summary>What does the AI decide?</summary>
+          <p>
+            A small in-browser model trained on synthetic examples suggests whether the discount is based on
+            the date sent or received. You confirm the terms. Fixed rules calculate the amounts. The tool can
+            miss unusual clauses, so check the agreement before contacting anyone.
+          </p>
+        </details>
+        <details>
+          <summary>Who can see my documents?</summary>
+          <p>
+            Guest reviews run in your browser. When you choose to save a case, its fields and extracted text
+            are stored in a private workspace. An invited accountant can see the source text. A buyer sees
+            payment details and shared messages, not the source documents or private notes. Remove sensitive
+            details before saving or sharing.
+          </p>
+        </details>
+        <details>
+          <summary>Does Shortfall contact my buyer or move money?</summary>
+          <p>
+            No automatic emails or transfers. You decide whether to share a private invitation link. A buyer
+            can reply inside the case. Marking a case resolved records your decision without changing a bank
+            balance or ledger.
+          </p>
+        </details>
+        <details>
+          <summary>How do invitations work?</summary>
+          <p>
+            A case owner creates a single-use link and shares it privately with the intended buyer or
+            accountant. Sign in with the matching role to accept it within seven days. A new link replaces the
+            previous unused one.
+          </p>
+        </details>
+      </div>
+    </section>
+    <footer>
+      <div class="shell">
+        <div class="final">
+          <svg id="waves" viewBox="0 0 650 370" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div>
+            <h2>Start with <em>one invoice.</em></h2>
+            <p>See which deductions add up and which ones deserve a closer look.</p>
+          </div>
+          <div class="buttons">
+            <a class="button mint start" href="/access.html?mode=signup">Create a workspace</a
+            ><a href="/review.html" class="button ghost">Try the demo</a>
+          </div>
+        </div>
+        <div class="base">
+          <a href="/" class="brand"><img src="/mark.svg" width="32" height="32" alt="" />Shortfall</a>
+          <div>
+            <a href="#workflow">How it works</a><a href="#faq">FAQ</a><a href="/workspace.html">Workspace</a
+            ><a href="https://github.com/Nakshatra05/shortfall">GitHub</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
